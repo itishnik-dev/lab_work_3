@@ -1,5 +1,5 @@
 #include <stdlib.h>
-
+#include <stdio.h>
 #include "deque.h"
 
 //если 1 - опреация удалась иначе 0
@@ -25,7 +25,7 @@ int push_forward(deque *deque_pointer, int data) {
     return 1;
 }
 
-// Returns 1 on success or 0 if allocation fails.
+// Возвращает 1 при успехе или 0, если не удалось выделить память.
 int push_backward(deque *deque_pointer, int data) {
     deque_node *new_node = malloc(sizeof *new_node);
     if (new_node == NULL) {
@@ -93,63 +93,161 @@ int return_size_of_deque(deque *deque_pointer) {
 }
 
 
-int get_first_element(deque *deque_pointer, int *out_data) {
-    if (deque_pointer->head == NULL) {
-        return 0;
-    }
-    *out_data = deque_pointer->head->data;
-    return 1;
-}
-
-int get_last_element(deque *deque_pointer, int *out_data) {
-    if (deque_pointer->tail == NULL) {
-        return 0;
-    }
-    *out_data = deque_pointer->tail->data;
-    return 1;
-}
-
-// Восстановление порядка, если push_forward не смог выделить память.
-void restore_prefix(deque *deque_pointer, deque *prefix) {
-    prefix->tail->next = deque_pointer->head;
-    deque_pointer->head->prev = prefix->tail;
-    deque_pointer->head = prefix->head;
-    deque_pointer->size_of_deque += prefix->size_of_deque;
-    *prefix = (deque){0};
-}
 
 int get_element_by_index(deque *deque_pointer, int index_of_search, int *out_data) {
     if (deque_pointer == NULL || out_data == NULL ||
         index_of_search < 0 || index_of_search >= return_size_of_deque(deque_pointer)) {
         return 0;
     }
-
     deque additional_deque = {0};
-    int moved = 0;
-    for (; moved < index_of_search; moved++) {
-        int value;
-        if (!get_first_element(deque_pointer, &value) ||
-            !push_backward(&additional_deque, value)) {
-            break;
-        }
-        pop_forward(deque_pointer, &value);
-    }
-
-    int data;
-    int found = moved == index_of_search && get_first_element(deque_pointer, &data);
-
-    // Возвращаем значения с конца временного дека в начало исходного.
-    int value;
-    while (get_last_element(&additional_deque, &value)) {
-        if (!push_forward(deque_pointer, value)) {
-            restore_prefix(deque_pointer, &additional_deque);
+    int current_number = 0;
+    for (int i = 0; i <= index_of_search; i++) 
+    {
+        if (!pop_forward(deque_pointer, &current_number)) 
+        {
             return 0;
         }
-        pop_backward(&additional_deque, &value);
+        if (!push_backward(&additional_deque, current_number))
+        {
+            return 0;
+        }
+        if (i == index_of_search)
+        {
+            *out_data = current_number;
+        }
     }
 
-    if (found) {
-        *out_data = data;
+    for (int i = 0; i <= index_of_search; i++)
+    {
+        if (!pop_backward(&additional_deque, &current_number)) 
+        {
+            return 0;
+        }
+        if (!push_forward(deque_pointer, current_number))
+        {
+            return 0;
+        }
     }
-    return found;
+    return 1;
+}
+int write_row(deque *deque_pointer) {
+    if (deque_pointer == NULL) 
+    {
+        return 0;
+    }
+    int current_size = deque_pointer->size_of_deque;
+    if (current_size == 0) 
+    {
+
+        puts("");
+        return 1;
+    }
+    int current_num = 0;
+    for (int i = 0; i < current_size; i++)
+    {
+        if (!pop_forward(deque_pointer, &current_num)) {
+            return 0;
+        }
+        printf("%d ", current_num);
+        if (!push_backward(deque_pointer, current_num)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int deque_destroy(deque *deque_pointer) {
+    if (deque_pointer == NULL) {
+        return 0;
+    }
+    int current_len = deque_pointer->size_of_deque;
+    int removed_value = 0;
+    for (int i = 0; i < current_len; i++) {
+        if (!pop_backward(deque_pointer, &removed_value)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int swap_elements_by_index(deque *deque_pointer, int first_index, int second_index) {
+    if (deque_pointer == NULL) {
+        return 0;
+    } 
+    if (first_index > second_index) {
+        int buffer = second_index;
+        second_index = first_index;
+        first_index = buffer;
+    }
+    int length_of_deque = deque_pointer->size_of_deque;
+    if (first_index < 0 || second_index < 0 || 
+        second_index >= length_of_deque || first_index >= length_of_deque)  
+        {
+            return 0;
+        }
+    if (first_index == second_index)
+    {
+        return 1;
+    }
+    deque additional_deque = {0};
+    int buffer = 0;
+    int buffer_first = 0;
+    int buffer_second = 0;
+    for (int i = 0; i <= second_index; i++)
+    {
+        if (i == first_index)
+        {
+            if (!pop_forward(deque_pointer, &buffer_first))
+            {
+                return 0;
+            }
+            continue;
+        }
+        if (i == second_index)
+        {
+            if (!pop_forward(deque_pointer, &buffer_second))
+            {
+                return 0;
+            }
+            continue;
+        }
+        if (!pop_forward(deque_pointer, &buffer))
+            {
+                return 0;
+            }
+        if (!push_backward(&additional_deque, buffer))
+            {
+                return 0;
+            }
+    }
+
+    for (int i = second_index; i >= 0; i--)
+    {
+        if (i == first_index)
+        {
+            if (!push_forward(deque_pointer, buffer_second))
+            {
+                return 0;
+            }
+            continue;
+        }
+        if (i == second_index)
+        {
+            if (!push_forward(deque_pointer, buffer_first))
+            {
+                return 0;
+            }
+            continue;
+        }
+
+        if (!pop_backward(&additional_deque, &buffer))
+            {
+                return 0;
+            }
+        if (!push_forward(deque_pointer, buffer))
+            {
+                return 0;
+            }
+    }
+    return 1;
 }
