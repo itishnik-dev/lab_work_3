@@ -48,8 +48,10 @@ int measure_file(char *filename, graph_point *point)
     } else if (!copy_deque(&bubble, &heap)) {
         fprintf(stderr, "Не удалось скопировать дек: %s\n", strerror(errno));
     } else {
-        success = add_sort_time(&bubble, bubble_sort, &point->bubble_ms) &&
-                  add_sort_time(&heap, heap_sort, &point->heap_ms);
+        success = add_sort_time(&bubble, bubble_sort, &point->bubble_ms);
+        if (success) {
+            success = add_sort_time(&heap, heap_sort, &point->heap_ms);
+        }
     }
 
     deque_destroy(&bubble);

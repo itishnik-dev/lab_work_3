@@ -34,7 +34,10 @@ int bubble_sort(deque *items)
         }
         while (return_size_of_deque(&pass) > 0) {
             int value;
-            if (!pop_backward(&pass, &value) || !push_forward(items, value)) {
+            if (!pop_backward(&pass, &value)) {
+                return free_on_error(&pass);
+            }
+            if (!push_forward(items, value)) {
                 return free_on_error(&pass);
             }
         }
@@ -48,8 +51,10 @@ int sift_down(deque *items, int root, int heap_size)
         int child = 2 * root + 1;
         int root_value;
         int child_value;
-        if (!get_element_by_index(items, root, &root_value) ||
-            !get_element_by_index(items, child, &child_value)) {
+        if (!get_element_by_index(items, root, &root_value)) {
+            return 0;
+        }
+        if (!get_element_by_index(items, child, &child_value)) {
             return 0;
         }
 
@@ -90,15 +95,25 @@ int heap_sort(deque *items)
     deque sorted = {0};
     for (int end = size - 1; end > 0; end--) {
         int maximum;
-        if (!swap_elements_by_index(items, 0, end) ||
-            !pop_backward(items, &maximum) || !push_forward(&sorted, maximum) ||
-            !sift_down(items, 0, end)) {
+        if (!swap_elements_by_index(items, 0, end)) {
+            return free_on_error(&sorted);
+        }
+        if (!pop_backward(items, &maximum)) {
+            return free_on_error(&sorted);
+        }
+        if (!push_forward(&sorted, maximum)) {
+            return free_on_error(&sorted);
+        }
+        if (!sift_down(items, 0, end)) {
             return free_on_error(&sorted);
         }
     }
     while (return_size_of_deque(&sorted) > 0) {
         int value;
-        if (!pop_forward(&sorted, &value) || !push_backward(items, value)) {
+        if (!pop_forward(&sorted, &value)) {
+            return free_on_error(&sorted);
+        }
+        if (!push_backward(items, value)) {
             return free_on_error(&sorted);
         }
     }

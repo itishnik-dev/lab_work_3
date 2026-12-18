@@ -137,20 +137,27 @@ int write_row(deque *items)
         return 0;
     }
     int current_size = items->size_of_deque;
-    int output_failed = current_size == 0 && puts("") == EOF;
+    int output_failed = 0;
+    if (current_size == 0) {
+        output_failed = puts("") == EOF;
+    }
     int current_num = 0;
     for (int i = 0; i < current_size; i++) {
         if (!pop_forward(items, &current_num)) {
             return 0;
         }
-        if (!output_failed && printf("%d ", current_num) < 0) {
-            output_failed = 1;
+        if (!output_failed) {
+            output_failed = printf("%d ", current_num) < 0;
         }
         if (!push_backward(items, current_num)) {
             return 0;
         }
     }
-    if (output_failed || fflush(stdout) == EOF) {
+    if (output_failed) {
+        errno = EIO;
+        return 0;
+    }
+    if (fflush(stdout) == EOF) {
         errno = EIO;
         return 0;
     }
@@ -187,7 +194,8 @@ int get_element_by_index(deque *items, int index, int *out_data)
         errno = EINVAL;
         return 0;
     }
-    if (index < 0 || index >= return_size_of_deque(items)) {
+    int size = return_size_of_deque(items);
+    if (index < 0 || index >= size) {
         errno = ERANGE;
         return 0;
     }
@@ -195,14 +203,20 @@ int get_element_by_index(deque *items, int index, int *out_data)
     deque temp = {0};
     int value;
     for (int i = 0; i <= index; i++) {
-        if (!pop_forward(items, &value) || !push_backward(&temp, value)) {
+        if (!pop_forward(items, &value)) {
+            return free_on_error(&temp);
+        }
+        if (!push_backward(&temp, value)) {
             return free_on_error(&temp);
         }
     }
     *out_data = value;
 
     while (return_size_of_deque(&temp) > 0) {
-        if (!pop_backward(&temp, &value) || !push_forward(items, value)) {
+        if (!pop_backward(&temp, &value)) {
+            return free_on_error(&temp);
+        }
+        if (!push_forward(items, value)) {
             return free_on_error(&temp);
         }
     }
@@ -220,7 +234,8 @@ int swap_elements_by_index(deque *items, int first_index, int second_index)
         first_index = second_index;
         second_index = temp;
     }
-    if (first_index < 0 || second_index >= return_size_of_deque(items)) {
+    int size = return_size_of_deque(items);
+    if (first_index < 0 || second_index >= size) {
         errno = ERANGE;
         return 0;
     }

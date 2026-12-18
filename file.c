@@ -12,7 +12,11 @@
 
 int copy_deque(deque *source, deque *copy)
 {
-    if (source == NULL || copy == NULL || source == copy || return_size_of_deque(copy) != 0) {
+    if (source == NULL || copy == NULL || source == copy) {
+        errno = EINVAL;
+        return 0;
+    }
+    if (return_size_of_deque(copy) != 0) {
         errno = EINVAL;
         return 0;
     }
@@ -33,10 +37,15 @@ int write_deque_row(FILE *output, deque *items)
 {
     const deque_node *node = items->head;
     while (node != NULL) {
-        if (fprintf(output, "%d", node->data) < 0 ||
-            (node->next != NULL && fputc(' ', output) == EOF)) {
+        if (fprintf(output, "%d", node->data) < 0) {
             errno = EIO;
             return 0;
+        }
+        if (node->next != NULL) {
+            if (fputc(' ', output) == EOF) {
+                errno = EIO;
+                return 0;
+            }
         }
         node = node->next;
     }
@@ -63,9 +72,15 @@ int append_numbers(deque *items, char *line)
         char *end;
         errno = 0;
         long number = strtol(current, &end, 10);
-        if (current == end || (*end != '\0' && !isspace((unsigned char)*end))) {
+        if (current == end) {
             errno = EINVAL;
             return 0;
+        }
+        if (*end != '\0') {
+            if (!isspace((unsigned char)*end)) {
+                errno = EINVAL;
+                return 0;
+            }
         }
         if (errno == ERANGE || number < INT_MIN || number > INT_MAX) {
             errno = ERANGE;
@@ -94,7 +109,10 @@ int read_number_line(FILE *input, deque *items, int *has_line)
 
     int error = 0;
     int ch;
-    while ((ch = fgetc(input)) != EOF && ch != '\n') {
+    while ((ch = fgetc(input)) != EOF) {
+        if (ch == '\n') {
+            break;
+        }
         if (ch == '\0') {
             error = EINVAL;
             break;
@@ -121,8 +139,10 @@ int read_number_line(FILE *input, deque *items, int *has_line)
     if (error == 0) {
         *has_line = ch == '\n' || length != 0;
         line[length] = '\0';
-        if (*has_line && !append_numbers(items, line)) {
-            error = errno;
+        if (*has_line) {
+            if (!append_numbers(items, line)) {
+                error = errno;
+            }
         }
     }
     free(line);
@@ -135,7 +155,11 @@ int read_number_line(FILE *input, deque *items, int *has_line)
 
 int read_test_file(char *filename, deque *items)
 {
-    if (filename == NULL || return_size_of_deque(items) != 0) {
+    if (filename == NULL) {
+        errno = EINVAL;
+        return 0;
+    }
+    if (return_size_of_deque(items) != 0) {
         errno = EINVAL;
         return 0;
     }
@@ -152,7 +176,8 @@ int read_test_file(char *filename, deque *items)
             break;
         }
     }
-    if (fclose(input) == EOF && error == 0) {
+    int close_status = fclose(input);
+    if (close_status == EOF && error == 0) {
         error = EIO;
     }
     if (error != 0) {
@@ -188,7 +213,8 @@ int replace_result_file(void)
     }
     fgetc(previous);
     int read_error = ferror(previous);
-    if (fclose(previous) == EOF || read_error) {
+    int close_status = fclose(previous);
+    if (close_status == EOF || read_error) {
         errno = EIO;
         return 0;
     }
@@ -209,7 +235,8 @@ int replace_result_file(void)
 
 int save_sort_result(deque *items, int (*sort)(deque *))
 {
-    if (return_size_of_deque(items) <= 0 || sort == NULL) {
+    int size = return_size_of_deque(items);
+    if (size <= 0 || sort == NULL) {
         errno = EINVAL;
         return 0;
     }
@@ -224,15 +251,21 @@ int save_sort_result(deque *items, int (*sort)(deque *))
     if (output == NULL) {
         error = errno;
     } else {
-        if (!write_deque_row(output, items) || !sort(&sorted) ||
-            !write_deque_row(output, &sorted)) {
+        if (!write_deque_row(output, items)) {
+            error = errno;
+        } else if (!sort(&sorted)) {
+            error = errno;
+        } else if (!write_deque_row(output, &sorted)) {
             error = errno;
         }
-        if (fclose(output) == EOF && error == 0) {
+        int close_status = fclose(output);
+        if (close_status == EOF && error == 0) {
             error = EIO;
         }
-        if (error == 0 && !replace_result_file()) {
-            error = errno;
+        if (error == 0) {
+            if (!replace_result_file()) {
+                error = errno;
+            }
         }
         if (error != 0) {
             remove(TEMP_RESULT);
@@ -264,15 +297,23 @@ int show_saved_rows(char *filename)
     deque sorted = {0};
     int has_line;
     int error = 0;
-    if (!read_number_line(input, &original, &has_line) ||
-        !read_number_line(input, &sorted, &has_line)) {
+    if (!read_number_line(input, &original, &has_line)) {
         error = errno;
-    } else if (return_size_of_deque(&original) == 0 ||
-               return_size_of_deque(&original) != return_size_of_deque(&sorted)) {
-        error = EINVAL;
+    } else if (!read_number_line(input, &sorted, &has_line)) {
+        error = errno;
     } else {
+        int original_size = return_size_of_deque(&original);
+        int sorted_size = return_size_of_deque(&sorted);
+        if (original_size == 0 || original_size != sorted_size) {
+            error = EINVAL;
+        }
+    }
+    if (error == 0) {
         int ch;
-        while ((ch = fgetc(input)) != EOF && isspace((unsigned char)ch)) {
+        while ((ch = fgetc(input)) != EOF) {
+            if (!isspace((unsigned char)ch)) {
+                break;
+            }
         }
         if (ferror(input)) {
             error = EIO;
@@ -280,12 +321,18 @@ int show_saved_rows(char *filename)
             error = EINVAL;
         }
     }
-    if (fclose(input) == EOF && error == 0) {
+    int close_status = fclose(input);
+    if (close_status == EOF && error == 0) {
         error = EIO;
     }
-    if (error == 0 && (!write_deque_row(stdout, &original) ||
-                       !write_deque_row(stdout, &sorted) || fflush(stdout) == EOF)) {
-        error = EIO;
+    if (error == 0) {
+        if (!write_deque_row(stdout, &original)) {
+            error = EIO;
+        } else if (!write_deque_row(stdout, &sorted)) {
+            error = EIO;
+        } else if (fflush(stdout) == EOF) {
+            error = EIO;
+        }
     }
     deque_destroy(&original);
     deque_destroy(&sorted);

@@ -14,9 +14,11 @@ int save_graph(graph_point points[], int count)
 
     double max_time = 0;
     for (int i = 0; i < count; i++) {
+        int bubble_finite = isfinite(points[i].bubble_ms);
+        int heap_finite = isfinite(points[i].heap_ms);
         if (points[i].size <= 0 || (i > 0 && points[i].size <= points[i - 1].size) ||
-            !isfinite(points[i].bubble_ms) || points[i].bubble_ms < 0 ||
-            !isfinite(points[i].heap_ms) || points[i].heap_ms < 0) {
+            !bubble_finite || points[i].bubble_ms < 0 ||
+            !heap_finite || points[i].heap_ms < 0) {
             fprintf(stderr, "Некорректные данные в точке %d.\n", i + 1);
             return 0;
         }
@@ -33,7 +35,8 @@ int save_graph(graph_point points[], int count)
     } else if (isnormal(max_time)) {
         double unit = pow(10, floor(log10(max_time)) - 1);
         double limit = 4 * unit * ceil(max_time / (4 * unit));
-        if (isfinite(limit) && limit >= max_time) {
+        int limit_finite = isfinite(limit);
+        if (limit_finite && limit >= max_time) {
             max_time = limit;
         }
     }
@@ -99,7 +102,8 @@ int save_graph(graph_point points[], int count)
     fprintf(file, "</svg>\n");
 
     int write_error = ferror(file);
-    if (fclose(file) == EOF || write_error) {
+    int close_status = fclose(file);
+    if (close_status == EOF || write_error) {
         fprintf(stderr, "Не удалось записать график в %s.\n", SORT_GRAPH_FILE);
         return 0;
     }

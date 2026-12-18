@@ -108,7 +108,14 @@ int run_menu(void)
 
     int command;
     int running = 1;
-    while (running && read_int("Команда: ", &command) && command != 0) {
+    while (running) {
+        if (!read_int("Команда: ", &command)) {
+            break;
+        }
+        if (command == 0) {
+            break;
+        }
+
         int value;
         int first_index;
         int second_index;
@@ -160,8 +167,11 @@ int run_menu(void)
             }
             break;
         case 7:
-            if (!read_int("Первый индекс: ", &first_index) ||
-                !read_int("Второй индекс: ", &second_index)) {
+            if (!read_int("Первый индекс: ", &first_index)) {
+                running = 0;
+                break;
+            }
+            if (!read_int("Второй индекс: ", &second_index)) {
                 running = 0;
                 break;
             }
