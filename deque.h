@@ -1,8 +1,6 @@
 #ifndef DEQUE_H
 #define DEQUE_H
 
-#include <stdio.h>
-
 typedef struct deque_node {
     int data;
     struct deque_node *next;
@@ -15,17 +13,16 @@ typedef struct deque {
     int size_of_deque;
 } deque;
 
-// Удаляет все элементы дека.
-int deque_destroy(deque *deque_pointer);
+int deque_destroy(deque *items);
+int free_on_error(deque *items);
 
-int push_forward(deque *deque_pointer, int data);
-int push_backward(deque *deque_pointer, int data);
-int pop_forward(deque *deque_pointer, int *out_data);
-int pop_backward(deque *deque_pointer, int *out_data);
-int return_size_of_deque(deque *deque_pointer);
-int get_element_by_index(deque *deque_pointer, int index_of_search, int *out_data);
-int swap_elements_by_index(deque *deque_pointer, int first_index, int second_index);
-// Выводит элементы дека в строку и возвращает признак успешного вывода.
-int write_row(deque *deque_pointer);
+int push_forward(deque *items, int data);
+int push_backward(deque *items, int data);
+int pop_forward(deque *items, int *out_data);
+int pop_backward(deque *items, int *out_data);
+int return_size_of_deque(deque *items);
+int get_element_by_index(deque *items, int index, int *out_data);
+int swap_elements_by_index(deque *items, int first_index, int second_index);
+int write_row(deque *items);
 
 #endif

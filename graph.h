@@ -1,14 +1,16 @@
 #ifndef GRAPH_H
 #define GRAPH_H
 
+#define SORT_GRAPH_FILE "sorting.svg"
+
 typedef struct graph_point {
-    int size;          // Количество элементов в деке
-    double bubble_ms;  // Время пузырьковой сортировки в мс
-    double heap_ms;    // Время пирамидальной сортировки в мс
+    int size;
+    double bubble_ms;
+    double heap_ms;
 } graph_point;
 
-// Точки передаются по возрастанию размера дека, имя файла — без расширения.
-// Записывает result/<name>.svg. Возвращает 1 при успехе и 0 при ошибке.
-int save_graph(const char *name, const graph_point points[], int count);
+int build_sort_graph(void);
+
+int save_graph(graph_point points[], int count);
 
 #endif

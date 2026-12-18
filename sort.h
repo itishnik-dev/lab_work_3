@@ -3,7 +3,7 @@
 
 #include "deque.h"
 
-int bubble_sort(deque *deque_pointer);
-int heap_sort(deque *deque_pointer);
+int bubble_sort(deque *items);
+int heap_sort(deque *items);
 
 #endif

@@ -1,65 +1,61 @@
 #include "sort.h"
 
-int bubble_sort(deque *deque_pointer)
+int bubble_sort(deque *items)
 {
-    if (deque_pointer == NULL) {
+    int size = return_size_of_deque(items);
+    if (size < 0) {
         return 0;
     }
 
-    int size = return_size_of_deque(deque_pointer);
-    for (int unsorted_size = size; unsorted_size > 1; unsorted_size--) {
-        int current = 0;
-        if (!pop_forward(deque_pointer, &current)) {
-            return 0;
+    deque pass = {0};
+    for (int remaining = size; remaining > 1; remaining--) {
+        int largest;
+        if (!pop_forward(items, &largest)) {
+            return free_on_error(&pass);
         }
 
-        // Большее из двух чисел оставляем для следующего сравнения.
-        for (int i = 1; i < unsorted_size; i++) {
-            int next = 0;
-            if (!pop_forward(deque_pointer, &next)) {
-                return 0;
+        for (int i = 1; i < remaining; i++) {
+            int next;
+            if (!pop_forward(items, &next)) {
+                return free_on_error(&pass);
             }
-
             int smaller = next;
-            if (current <= next) {
-                smaller = current;
-                current = next;
+            if (largest <= next) {
+                smaller = largest;
+                largest = next;
             }
-            if (!push_backward(deque_pointer, smaller)) {
-                return 0;
+            if (!push_backward(&pass, smaller)) {
+                return free_on_error(&pass);
             }
         }
 
-        if (!push_backward(deque_pointer, current)) {
-            return 0;
+        if (!push_forward(items, largest)) {
+            return free_on_error(&pass);
         }
-
-        // Переносим уже отсортированные числа обратно в конец дека.
-        for (int i = unsorted_size; i < size; i++) {
-            if (!pop_forward(deque_pointer, &current) ||
-                !push_backward(deque_pointer, current)) {
-                return 0;
+        while (return_size_of_deque(&pass) > 0) {
+            int value;
+            if (!pop_backward(&pass, &value) || !push_forward(items, value)) {
+                return free_on_error(&pass);
             }
         }
     }
     return 1;
 }
 
-int sift_down(deque *deque_pointer, int root, int heap_size)
+int sift_down(deque *items, int root, int heap_size)
 {
     while (root < heap_size / 2) {
         int child = 2 * root + 1;
-        int child_value = 0;
-        int root_value = 0;
-
-        if (!get_element_by_index(deque_pointer, child, &child_value) ||
-            !get_element_by_index(deque_pointer, root, &root_value)) {
+        int root_value;
+        int child_value;
+        if (!get_element_by_index(items, root, &root_value) ||
+            !get_element_by_index(items, child, &child_value)) {
             return 0;
         }
 
         if (child + 1 < heap_size) {
-            int right_value = 0;
-            if (!get_element_by_index(deque_pointer, child + 1, &right_value)) {
+            int right_value;
+            if (!get_element_by_index(items, child + 1, &right_value)) {
                 return 0;
             }
             if (right_value > child_value) {
@@ -67,11 +63,10 @@ int sift_down(deque *deque_pointer, int root, int heap_size)
                 child_value = right_value;
             }
         }
-
         if (root_value >= child_value) {
             break;
         }
-        if (!swap_elements_by_index(deque_pointer, root, child)) {
+        if (!swap_elements_by_index(items, root, child)) {
             return 0;
         }
         root = child;
@@ -79,26 +74,32 @@ int sift_down(deque *deque_pointer, int root, int heap_size)
     return 1;
 }
 
-int heap_sort(deque *deque_pointer)
+int heap_sort(deque *items)
 {
-    if (deque_pointer == NULL) {
+    int size = return_size_of_deque(items);
+    if (size < 0) {
         return 0;
     }
 
-    int size = return_size_of_deque(deque_pointer);
-
-    // Строим пирамиду от последнего родителя к корню.
     for (int root = size / 2 - 1; root >= 0; root--) {
-        if (!sift_down(deque_pointer, root, size)) {
+        if (!sift_down(items, root, size)) {
             return 0;
         }
     }
 
-    // Ставим максимум в конец и восстанавливаем уменьшенную пирамиду.
+    deque sorted = {0};
     for (int end = size - 1; end > 0; end--) {
-        if (!swap_elements_by_index(deque_pointer, 0, end) ||
-            !sift_down(deque_pointer, 0, end)) {
-            return 0;
+        int maximum;
+        if (!swap_elements_by_index(items, 0, end) ||
+            !pop_backward(items, &maximum) || !push_forward(&sorted, maximum) ||
+            !sift_down(items, 0, end)) {
+            return free_on_error(&sorted);
+        }
+    }
+    while (return_size_of_deque(&sorted) > 0) {
+        int value;
+        if (!pop_forward(&sorted, &value) || !push_backward(items, value)) {
+            return free_on_error(&sorted);
         }
     }
     return 1;
